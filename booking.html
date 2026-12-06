@@ -21,6 +21,7 @@ textarea{min-height:76px}
 .svc{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;cursor:pointer}
 .opt.on{border:2px solid var(--berry);padding:12px 13px}
+.sn{min-height:58px;margin:6px 0 0;font-size:14px}
 .opt b{font-weight:700}
 .opt span{color:var(--gold);font-weight:800}
 .go{display:block;width:100%;background:var(--berry);color:var(--on);border:0;border-radius:12px;padding:15px;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
@@ -38,13 +39,13 @@ textarea{min-height:76px}
   <label for="name">Your name</label>
   <input id="name" autocomplete="name">
 
-  <label>Service</label>
+  <label>Services (tap to select, one or more)</label>
   <div class="svc" id="svc"></div>
 
   <label for="other">Other service (type your own)</label>
   <input id="other" placeholder="e.g. Saree draping, Mehendi">
 
-  <label for="price">Price ₹</label>
+  <label for="price">Total price ₹</label>
   <input id="price" readonly placeholder="Select a service">
 
   <div class="row">
@@ -68,27 +69,40 @@ var SERVICES = [
   {name:'Hair styling', price:'1500'}
 ];
 
-var picked = null;
+var sel = {};
 var $ = function(s){return document.querySelector(s)};
 var box = $('#svc');
+
+function total(){
+  var t = 0, any = false;
+  SERVICES.forEach(function(s){ if(sel[s.name]){ t += +s.price; any = true; } });
+  $('#price').value = any ? t : '';
+}
 
 function build(){
   box.innerHTML = '';
   SERVICES.forEach(function(s){
+    var wrap = document.createElement('div');
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'opt';
     b.innerHTML = '<b></b><span></span>';
     b.firstChild.textContent = s.name;
     b.lastChild.textContent = '₹' + s.price;
-    b.addEventListener('click', function(){
-      picked = s;
-      $('#price').value = s.price;
-      $('#other').value = '';
-      Array.prototype.forEach.call(box.children, function(c){c.classList.remove('on')});
-      b.classList.add('on');
-    });
-    box.appendChild(b);
+    var ta = document.createElement('textarea');
+    ta.className = 'sn';
+    ta.placeholder = 'What do you need for ' + s.name + '? (optional)';
+    s.note = ta;
+    function set(on){
+      sel[s.name] = on;
+      b.classList.toggle('on', on);
+      total();
+    }
+    b.addEventListener('click', function(){ set(!sel[s.name]); });
+    ta.addEventListener('input', function(){ if(ta.value.trim() && !sel[s.name]) set(true); });
+    wrap.appendChild(b);
+    wrap.appendChild(ta);
+    box.appendChild(wrap);
   });
 }
 
@@ -107,14 +121,6 @@ fetch('services.txt?v=' + Date.now())
   .catch(function(){})
   .then(build);
 
-$('#other').addEventListener('input', function(){
-  if(this.value.trim()){
-    picked = null;
-    $('#price').value = '';
-    Array.prototype.forEach.call(box.children, function(c){c.classList.remove('on')});
-  }
-});
-
 var today = new Date();
 today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
 $('#date').min = today.toISOString().slice(0, 10);
@@ -126,19 +132,25 @@ $('#go').addEventListener('click', function(){
   var name = $('#name').value.trim(), date = $('#date').value, time = $('#time').value, msg = $('#msg').value.trim(), other = $('#other').value.trim(), price = $('#price').value.trim();
   var err = $('#err');
   if(!name){err.textContent='Please enter your name.';return}
-  var service = other || (picked ? picked.name : '');
-  if(!service){err.textContent='Please choose a service.';return}
+  var items = SERVICES.filter(function(s){return sel[s.name]});
+  if(!items.length && !other){err.textContent='Please choose a service.';return}
   if(!date){err.textContent='Please choose a date.';return}
   err.textContent = '';
   var lines = [
     'Hi Gomaithri, I would like to book an appointment.',
     '',
     'Name: ' + name,
-    'Service: ' + service + (price ? ' (₹' + price + ')' : ''),
-    'Date: ' + fmtDate(date)
+    'Date: ' + fmtDate(date) + (time ? ', ' + fmtTime(time) : ''),
+    '',
+    'Services:'
   ];
-  if(time) lines.push('Time: ' + fmtTime(time));
-  if(msg) lines.push('Note: ' + msg);
+  items.forEach(function(s, i){
+    var n = s.note.value.trim();
+    lines.push((i + 1) + '. ' + s.name + ' (₹' + s.price + ')' + (n ? ' - ' + n : ''));
+  });
+  if(other) lines.push((items.length + 1) + '. Other: ' + other);
+  if(price) lines.push('', 'Total: ₹' + price);
+  if(msg) lines.push('', 'Note: ' + msg);
   window.location.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(lines.join('\n'));
 });
 </script>
