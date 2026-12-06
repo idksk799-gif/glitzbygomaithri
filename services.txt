@@ -1,0 +1,3 @@
+Bridal makeup = 15000
+Party makeup = 3500
+Hair styling = 1500
