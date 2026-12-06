@@ -41,6 +41,12 @@ textarea{min-height:76px}
   <label>Service</label>
   <div class="svc" id="svc"></div>
 
+  <label for="other">Other service (type your own)</label>
+  <input id="other" placeholder="e.g. Saree draping, Mehendi">
+
+  <label for="price">Price ₹ (type or change)</label>
+  <input id="price" type="number" inputmode="numeric" placeholder="e.g. 3500">
+
   <div class="row">
     <div><label for="date">Date</label><input id="date" type="date"></div>
     <div><label for="time">Time</label><input id="time" type="time"></div>
@@ -74,10 +80,19 @@ SERVICES.forEach(function(s, i){
   b.lastChild.textContent = '₹' + s.price;
   b.addEventListener('click', function(){
     picked = s;
+    $('#price').value = s.price;
+    $('#other').value = '';
     Array.prototype.forEach.call(box.children, function(c){c.classList.remove('on')});
     b.classList.add('on');
   });
   box.appendChild(b);
+});
+
+$('#other').addEventListener('input', function(){
+  if(this.value.trim()){
+    picked = null;
+    Array.prototype.forEach.call(box.children, function(c){c.classList.remove('on')});
+  }
 });
 
 var today = new Date();
@@ -88,17 +103,18 @@ function fmtDate(s){var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function fmtTime(t){if(!t)return '';var p=t.split(':'),h=+p[0];return ((h+11)%12+1)+':'+p[1]+(h<12?' AM':' PM')}
 
 $('#go').addEventListener('click', function(){
-  var name = $('#name').value.trim(), date = $('#date').value, time = $('#time').value, msg = $('#msg').value.trim();
+  var name = $('#name').value.trim(), date = $('#date').value, time = $('#time').value, msg = $('#msg').value.trim(), other = $('#other').value.trim(), price = $('#price').value.trim();
   var err = $('#err');
   if(!name){err.textContent='Please enter your name.';return}
-  if(!picked){err.textContent='Please choose a service.';return}
+  var service = other || (picked ? picked.name : '');
+  if(!service){err.textContent='Please choose a service.';return}
   if(!date){err.textContent='Please choose a date.';return}
   err.textContent = '';
   var lines = [
     'Hi Gomaithri, I would like to book an appointment.',
     '',
     'Name: ' + name,
-    'Service: ' + picked.name + ' (₹' + picked.price + ')',
+    'Service: ' + service + (price ? ' (₹' + price + ')' : ''),
     'Date: ' + fmtDate(date)
   ];
   if(time) lines.push('Time: ' + fmtTime(time));
