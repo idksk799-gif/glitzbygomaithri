@@ -14,16 +14,19 @@ header{background:var(--blush);padding:calc(26px + env(safe-area-inset-top,0px))
 h1{margin:0;font:800 30px/1.1 Georgia,"Times New Roman",serif;color:var(--berry)}
 header p{margin:8px 0 0}
 main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
+h2{font:800 20px/1.2 Georgia,"Times New Roman",serif;margin:22px 0 10px}
 label{display:block;color:var(--mute);font-size:13px;margin:0 0 5px}
 input,textarea{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;margin-bottom:16px}
 textarea{min-height:76px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.svc{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;cursor:pointer}
-.opt.on{border:2px solid var(--berry);padding:12px 13px}
-.sn{min-height:58px;margin:6px 0 0;font-size:14px}
-.opt b{font-weight:700}
-.opt span{color:var(--gold);font-weight:800}
+.list{margin-bottom:8px}
+.item{margin-bottom:10px}
+.card{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;font-weight:700}
+.card.on{border:2px solid var(--berry);padding:13px}
+.chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--on)}
+.card.on .chk{background:var(--berry);border-color:var(--berry)}
+.sn{display:none;min-height:58px;margin:6px 0 0;font-size:14px}
+.item.on .sn{display:block}
 .go{display:block;width:100%;background:var(--berry);color:var(--on);border:0;border-radius:12px;padding:15px;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
 .err{color:#B3261E;min-height:20px;margin:0 0 10px;font-size:14px}
 @media (prefers-color-scheme:dark){.err{color:#FF8A80}}
@@ -33,20 +36,20 @@ textarea{min-height:76px}
 <body>
 <header>
   <h1>Glitz by Gomaithri</h1>
-  <p>Makeup and hair styling. Pick a service and send your request on WhatsApp.</p>
+  <p>Makeup and hair styling. Pick your services and send your request on WhatsApp.</p>
 </header>
 <main>
   <label for="name">Your name</label>
   <input id="name" autocomplete="name">
 
-  <label>Services (tap to select, one or more)</label>
-  <div class="svc" id="svc"></div>
+  <div id="svc"></div>
 
+  <h2>Anything else?</h2>
   <label for="other">Other service (type your own)</label>
-  <input id="other" placeholder="e.g. Saree draping, Mehendi">
+  <input id="other" placeholder="e.g. Mehendi, family makeup">
 
-  <label for="price">Total price ₹</label>
-  <input id="price" readonly placeholder="Select a service">
+  <label for="price">Price ₹ (optional, you can type)</label>
+  <input id="price" placeholder="e.g. 5000">
 
   <div class="row">
     <div><label for="date">Date</label><input id="date" type="date"></div>
@@ -62,59 +65,57 @@ textarea{min-height:76px}
 </main>
 <script>
 var WHATSAPP = '919110553442';
-// Prices come from services.txt (one line per service: Name = Price)
-var SERVICES = [
-  {name:'Bridal makeup', price:'15000'},
-  {name:'Party makeup', price:'3500'},
-  {name:'Hair styling', price:'1500'}
-];
+// Services come from services.txt: one service per line.
+// A line starting with # is a section heading.
+var DEFAULT_TEXT = '# Event-wise services\nBaby Shower\nReception\nCradle Ceremony\nHalf Saree Function\nHousewarming\nEngagement Makeover\nNormal Bridal Makeover\nWaterproof / HD Bridal Makeup\nParty Makeup\n# Additional services\nSaree pre-pleating\nHairstyle\nHairstyle + Saree draping';
 
+var SERVICES = [];
 var sel = {};
 var $ = function(s){return document.querySelector(s)};
 var box = $('#svc');
 
-function total(){
-  var t = 0, any = false;
-  SERVICES.forEach(function(s){ if(sel[s.name]){ t += +s.price; any = true; } });
-  $('#price').value = any ? t : '';
+function parse(t){
+  var group = '', out = [];
+  String(t).split('\n').forEach(function(line){
+    line = line.trim();
+    if(!line) return;
+    if(line.charAt(0) === '#'){ group = line.replace(/^#+\s*/, ''); return; }
+    var n = line.split(/[=|]/)[0].trim();
+    if(n) out.push({name:n, group:group});
+  });
+  return out;
 }
 
 function build(){
   box.innerHTML = '';
+  var last = null, list = null;
   SERVICES.forEach(function(s){
-    var wrap = document.createElement('div');
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'opt';
-    b.innerHTML = '<b></b><span></span>';
-    b.firstChild.textContent = s.name;
-    b.lastChild.textContent = '₹' + s.price;
-    var ta = document.createElement('textarea');
-    ta.className = 'sn';
+    if(s.group !== last){
+      last = s.group;
+      if(s.group){ var h = document.createElement('h2'); h.textContent = s.group; box.appendChild(h); }
+      list = document.createElement('div'); list.className = 'list'; box.appendChild(list);
+    }
+    var item = document.createElement('div'); item.className = 'item';
+    var card = document.createElement('div'); card.className = 'card';
+    card.setAttribute('role', 'button'); card.tabIndex = 0;
+    var nm = document.createElement('span'); nm.textContent = s.name;
+    var chk = document.createElement('span'); chk.className = 'chk'; chk.textContent = '✓';
+    card.appendChild(nm); card.appendChild(chk);
+    var ta = document.createElement('textarea'); ta.className = 'sn';
     ta.placeholder = 'What do you need for ' + s.name + '? (optional)';
     s.note = ta;
     function set(on){
       sel[s.name] = on;
-      b.classList.toggle('on', on);
-      total();
+      card.classList.toggle('on', on);
+      item.classList.toggle('on', on);
     }
-    b.addEventListener('click', function(){ set(!sel[s.name]); });
-    ta.addEventListener('input', function(){ if(ta.value.trim() && !sel[s.name]) set(true); });
-    wrap.appendChild(b);
-    wrap.appendChild(ta);
-    box.appendChild(wrap);
+    card.addEventListener('click', function(){ set(!sel[s.name]); });
+    card.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); set(!sel[s.name]); } });
+    item.appendChild(card); item.appendChild(ta); list.appendChild(item);
   });
 }
 
-function parse(t){
-  return String(t).split('\n').map(function(l){
-    var i = l.lastIndexOf('=');
-    if(i < 1) return null;
-    var n = l.slice(0, i).trim(), p = l.slice(i + 1).replace(/[^0-9]/g, '');
-    return n && p ? {name:n, price:p} : null;
-  }).filter(Boolean);
-}
-
+SERVICES = parse(DEFAULT_TEXT);
 fetch('services.txt?v=' + Date.now())
   .then(function(r){return r.ok ? r.text() : ''})
   .then(function(t){var l = parse(t); if(l.length) SERVICES = l})
@@ -146,10 +147,10 @@ $('#go').addEventListener('click', function(){
   ];
   items.forEach(function(s, i){
     var n = s.note.value.trim();
-    lines.push((i + 1) + '. ' + s.name + ' (₹' + s.price + ')' + (n ? ' - ' + n : ''));
+    lines.push((i + 1) + '. ' + s.name + (n ? ' - ' + n : ''));
   });
   if(other) lines.push((items.length + 1) + '. Other: ' + other);
-  if(price) lines.push('', 'Total: ₹' + price);
+  if(price) lines.push('', 'Price: ₹' + price.replace(/^₹\s*/, ''));
   if(msg) lines.push('', 'Note: ' + msg);
   window.location.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(lines.join('\n'));
 });
