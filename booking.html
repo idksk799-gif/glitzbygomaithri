@@ -44,8 +44,8 @@ textarea{min-height:76px}
   <label for="other">Other service (type your own)</label>
   <input id="other" placeholder="e.g. Saree draping, Mehendi">
 
-  <label for="price">Price ₹ (type or change)</label>
-  <input id="price" type="number" inputmode="numeric" placeholder="e.g. 3500">
+  <label for="price">Price ₹</label>
+  <input id="price" readonly placeholder="Select a service">
 
   <div class="row">
     <div><label for="date">Date</label><input id="date" type="date"></div>
@@ -60,37 +60,57 @@ textarea{min-height:76px}
   <p class="note">Gomaithri will confirm your slot on WhatsApp.</p>
 </main>
 <script>
-// Edit these two lines to change number and services
 var WHATSAPP = '919110553442';
+// Prices come from services.txt (one line per service: Name = Price)
 var SERVICES = [
-  {name:'Bridal makeup', price:15000},
-  {name:'Party makeup', price:3500},
-  {name:'Hair styling', price:1500}
+  {name:'Bridal makeup', price:'15000'},
+  {name:'Party makeup', price:'3500'},
+  {name:'Hair styling', price:'1500'}
 ];
 
 var picked = null;
 var $ = function(s){return document.querySelector(s)};
 var box = $('#svc');
-SERVICES.forEach(function(s, i){
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'opt';
-  b.innerHTML = '<b></b><span></span>';
-  b.firstChild.textContent = s.name;
-  b.lastChild.textContent = '₹' + s.price;
-  b.addEventListener('click', function(){
-    picked = s;
-    $('#price').value = s.price;
-    $('#other').value = '';
-    Array.prototype.forEach.call(box.children, function(c){c.classList.remove('on')});
-    b.classList.add('on');
+
+function build(){
+  box.innerHTML = '';
+  SERVICES.forEach(function(s){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'opt';
+    b.innerHTML = '<b></b><span></span>';
+    b.firstChild.textContent = s.name;
+    b.lastChild.textContent = '₹' + s.price;
+    b.addEventListener('click', function(){
+      picked = s;
+      $('#price').value = s.price;
+      $('#other').value = '';
+      Array.prototype.forEach.call(box.children, function(c){c.classList.remove('on')});
+      b.classList.add('on');
+    });
+    box.appendChild(b);
   });
-  box.appendChild(b);
-});
+}
+
+function parse(t){
+  return String(t).split('\n').map(function(l){
+    var i = l.lastIndexOf('=');
+    if(i < 1) return null;
+    var n = l.slice(0, i).trim(), p = l.slice(i + 1).replace(/[^0-9]/g, '');
+    return n && p ? {name:n, price:p} : null;
+  }).filter(Boolean);
+}
+
+fetch('services.txt?v=' + Date.now())
+  .then(function(r){return r.ok ? r.text() : ''})
+  .then(function(t){var l = parse(t); if(l.length) SERVICES = l})
+  .catch(function(){})
+  .then(build);
 
 $('#other').addEventListener('input', function(){
   if(this.value.trim()){
     picked = null;
+    $('#price').value = '';
     Array.prototype.forEach.call(box.children, function(c){c.classList.remove('on')});
   }
 });
