@@ -56,6 +56,9 @@ textarea{min-height:76px}
     <div><label for="time">Time</label><input id="time" type="time"></div>
   </div>
 
+  <label for="loc">Location</label>
+  <input id="loc" placeholder="Venue or area, full address if possible">
+
   <label for="msg">Anything we should know? (optional)</label>
   <textarea id="msg" placeholder="Event, location, skin allergies"></textarea>
 
@@ -130,7 +133,7 @@ function fmtDate(s){var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function fmtTime(t){if(!t)return '';var p=t.split(':'),h=+p[0];return ((h+11)%12+1)+':'+p[1]+(h<12?' AM':' PM')}
 
 $('#go').addEventListener('click', function(){
-  var name = $('#name').value.trim(), date = $('#date').value, time = $('#time').value, msg = $('#msg').value.trim(), other = $('#other').value.trim(), price = $('#price').value.trim();
+  var name = $('#name').value.trim(), date = $('#date').value, time = $('#time').value, msg = $('#msg').value.trim(), other = $('#other').value.trim(), loc = $('#loc').value.trim(), price = $('#price').value.trim();
   var err = $('#err');
   if(!name){err.textContent='Please enter your name.';return}
   var items = SERVICES.filter(function(s){return sel[s.name]});
@@ -141,10 +144,13 @@ $('#go').addEventListener('click', function(){
     'Hi Gomaithri, I would like to book an appointment.',
     '',
     'Name: ' + name,
-    'Date: ' + fmtDate(date) + (time ? ', ' + fmtTime(time) : ''),
+    'Date: ' + fmtDate(date) + (time ? ', ' + fmtTime(time) : '')
+  ];
+  if(loc) lines.push('Location: ' + loc);
+  lines = lines.concat([
     '',
     'Services:'
-  ];
+  ]);
   items.forEach(function(s, i){
     var n = s.note.value.trim();
     lines.push((i + 1) + '. ' + s.name + (n ? ' - ' + n : ''));
