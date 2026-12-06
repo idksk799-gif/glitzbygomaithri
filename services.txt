@@ -1,3 +1,14 @@
-Bridal makeup = 8000
-Party makeup = 2500
-Hair styling = 1000
+# Event-wise services
+Baby Shower
+Reception
+Cradle Ceremony
+Half Saree Function
+Housewarming
+Engagement Makeover
+Normal Bridal Makeover
+Waterproof / HD Bridal Makeup
+Party Makeup
+# Additional services
+Saree pre-pleating
+Hairstyle
+Hairstyle + Saree draping
